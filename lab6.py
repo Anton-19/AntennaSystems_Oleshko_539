@@ -4,7 +4,7 @@ from scipy.special import jv
 from scipy.signal import find_peaks
 from scipy.optimize import brentq
 
-# Вихідні дані (Варіант 12)
+# Вихідні дані
 lam = 3.1e-2      # Довжина хвилі, м (3.1 см)
 D = 0.7           # Діаметр дзеркала, м
 f = 0.4           # Фокусна відстань, м
@@ -16,7 +16,7 @@ p = 2 * f                           # Подвоєна фокусна відст
 v = 3.5 * (R0 / p)                  # Параметр v
 norm_factor = 0.74 * (jv(1, v) / v) + 0.13
 
-print("=== ПОКРОКОВІ РОЗРАХУНКИ (ВАРІАНТ 12) ===")
+print("ПОКРОКОВІ РОЗРАХУНКИ (ВАРІАНТ 12)")
 print(f"1. k  = {k:.3f} рад/м")
 print(f"2. R0 = {R0:.3f} м")
 print(f"3. p  = {p:.3f} м")
@@ -74,10 +74,10 @@ def calc_FE(th):
     return calc_patterns(th)[1]
 
 
-def get_zeros(vals, func, th_rad, n_zeros=5):
+def get_zeros(vals, func, th_rad):
     sign_changes = np.where(np.diff(np.sign(vals)) != 0)[0]
     zeros_deg = []
-    for idx in sign_changes[:n_zeros]:
+    for idx in sign_changes:
         z_rad = brentq(func, th_rad[idx], th_rad[idx + 1])
         zeros_deg.append(np.degrees(z_rad))
     return np.array(zeros_deg)
@@ -96,45 +96,45 @@ tH_r = np.degrees(brentq(lambda th: calc_FH(th) - 0.707,
 tE_r = np.degrees(brentq(lambda th: calc_FE(th) - 0.707,
                          theta_rad[idx_E - 1], theta_rad[idx_E]))
 
-# Пошук нулів (перетинів осі 0) та додатних максимумів бічних пелюсток
-zeros_H_deg = get_zeros(FH, calc_FH, theta_rad, n_zeros=5)
-zeros_E_deg = get_zeros(FE, calc_FE, theta_rad, n_zeros=5)
-max_H, _ = find_peaks(FH, height=0.001, prominence=0.001)
-max_E, _ = find_peaks(FE, height=0.001, prominence=0.001)
+# Пошук УСІХ нулів та УСІХ максимумів бічних пелюсток
+zeros_H_deg = get_zeros(FH, calc_FH, theta_rad)
+zeros_E_deg = get_zeros(FE, calc_FE, theta_rad)
+max_H, _ = find_peaks(np.abs(FH), prominence=1e-6)
+max_E, _ = find_peaks(np.abs(FE), prominence=1e-6)
 
-# Перший додатний максимум бічних пелюсток
-sll2_H = FH[max_H[0]]
-sll2_E = FE[max_E[0]]
+# Найбільший максимум бічних пелюсток за модулем (1-ша БП)
+sll1_H = np.abs(FH[max_H[0]])
+sll1_E = np.abs(FE[max_E[0]])
 
 print("=== ХАРАКТЕРИСТИКИ ДС ===")
 print(f"Площина H: θ_0.707 = {tH_r:.2f}°, ширина 2θ_0.707 = {2*tH_r:.2f}°, "
-      f"макс. 2-ї БП = {sll2_H:.4f} ({20*np.log10(sll2_H):.2f} дБ)")
+      f"макс. 1-ї БП = {sll1_H:.4f} ({20*np.log10(sll1_H):.2f} дБ)")
 print(f"Площина E: θ_0.707 = {tE_r:.2f}°, ширина 2θ_0.707 = {2*tE_r:.2f}°, "
-      f"макс. 2-ї БП = {sll2_E:.4f} ({20*np.log10(sll2_E):.2f} дБ)\n")
+      f"макс. 1-ї БП = {sll1_E:.4f} ({20*np.log10(sll1_E):.2f} дБ)\n")
 
-print("=== ТАБЛИЦЯ 1 (ПЕРШІ 5 НУЛІВ ТА ДОДАТНІ МАКСИМУМИ БП: 2-ГА І 4-ТА) ===")
+print("=== ТАБЛИЦЯ 1 (ПЕРШІ 5 НУЛІВ ТА ПЕРШІ 5 БП) ===")
 print("E-площина:")
-print("  Нулі θ_min (°):         ", ", ".join(f"{z:.2f}°" for z in zeros_E_deg))
-print("  Макс. 2-ї та 4-ї БП (°):", ", ".join(f"{theta_deg[i]:.2f}°" for i in max_E[:2]))
-print("  Рівні F_E(θ_max):       ", ", ".join(f"{FE[i]:.3f}" for i in max_E[:2]))
+print("  Нулі θ_min (°):      ", ", ".join(f"{z:.2f}°" for z in zeros_E_deg[:5]))
+print("  Максимуми БП (°):    ", ", ".join(f"{theta_deg[i]:.2f}°" for i in max_E[:5]))
+print("  Рівні |F_E(θ_max)|:  ", ", ".join(f"{np.abs(FE[i]):.3f}" for i in max_E[:5]))
 print("H-площина:")
-print("  Нулі θ_min (°):         ", ", ".join(f"{z:.2f}°" for z in zeros_H_deg))
-print("  Макс. 2-ї та 4-ї БП (°):", ", ".join(f"{theta_deg[i]:.2f}°" for i in max_H[:2]))
-print("  Рівні F_H(θ_max):       ", ", ".join(f"{FH[i]:.3f}" for i in max_H[:2]))
+print("  Нулі θ_min (°):      ", ", ".join(f"{z:.2f}°" for z in zeros_H_deg[:5]))
+print("  Максимуми БП (°):    ", ", ".join(f"{theta_deg[i]:.2f}°" for i in max_H[:5]))
+print("  Рівні |F_H(θ_max)|:  ", ", ".join(f"{np.abs(FH[i]):.3f}" for i in max_H[:5]))
 
-# Декартова система координат (зі знаком, без модуля)
+# Декартова система координат
 fig, ax = plt.subplots(figsize=(14, 6))
 ax.axhline(0, color='black', linewidth=0.9, alpha=0.6)
 ax.plot(theta_deg, FH, label='$F_H(\\theta)$', color='tab:blue', linewidth=1.8)
 ax.plot(theta_deg, FE, label='$F_E(\\theta)$', color='tab:orange', linewidth=1.8)
 
-# Маркери нулів та додатних максимумів БП (2-га та 4-та БП)
-ax.plot(theta_deg[max_H[:2]], FH[max_H[:2]], 's', color='firebrick',
-        markersize=5, label='Максимуми H (2-га, 4-та БП)')
+# Маркери всіх нулів та всіх максимумів БП
+ax.plot(theta_deg[max_H], FH[max_H], 's', color='firebrick',
+        markersize=5, label='Максимуми H')
 ax.plot(zeros_H_deg, np.zeros_like(zeros_H_deg), 'o', color='black',
         markersize=5, label='Нулі H')
-ax.plot(theta_deg[max_E[:2]], FE[max_E[:2]], '^', color='tab:orange',
-        markersize=6, label='Максимуми E (2-га, 4-та БП)')
+ax.plot(theta_deg[max_E], FE[max_E], '^', color='tab:orange',
+        markersize=6, label='Максимуми E')
 ax.plot(zeros_E_deg, np.zeros_like(zeros_E_deg), 'x', color='tab:orange',
         markersize=6, label='Нулі E')
 
@@ -159,10 +159,10 @@ ax_ins = ax.inset_axes([0.36, 0.28, 0.60, 0.66])
 ax_ins.axhline(0, color='black', linewidth=0.8, alpha=0.6)
 ax_ins.plot(theta_deg, FH, color='tab:blue', linewidth=1.8)
 ax_ins.plot(theta_deg, FE, color='tab:orange', linewidth=1.8)
-ax_ins.plot(theta_deg[max_H[:2]], FH[max_H[:2]], 's', color='firebrick', markersize=5)
+ax_ins.plot(theta_deg[max_H], FH[max_H], 's', color='firebrick', markersize=5)
 ax_ins.plot(zeros_H_deg, np.zeros_like(zeros_H_deg), 'o', color='black', markersize=5)
-ax_ins.plot(theta_deg[max_E[:2]], FE[max_E[:2]], '^', color='tab:orange', markersize=6)
-ax_ins.plot(zeros_E_deg, np.zeros_like(zeros_E_deg), 'x', color='tab:orange', markersize=6)
+ax_ins.plot(theta_deg[max_E], FE[max_E], '^', color='tab:orange', markersize=6)
+ax_ins.plot(zeros_E_deg, np.zeros_like(zeros_E_deg), 'x', color='darkorange', markersize=6)
 ax_ins.plot([tH_r], [0.707], 'o', markerfacecolor='none',
             markeredgecolor='tab:blue', markersize=8)
 ax_ins.plot([tE_r], [0.707], 'o', color='tab:orange', markersize=5)
@@ -181,16 +181,16 @@ plt.tight_layout()
 plt.savefig('cartesian_patterns_lab6.png', dpi=300, bbox_inches='tight')
 plt.show()
 
-# Полярна система координат (відображається лише додатна область r >= 0)
+# Полярна система координат
 theta_p_deg = np.linspace(-90, 90, 18001)
 theta_p_rad = np.radians(theta_p_deg)
 FH_p, FE_p = calc_patterns(theta_p_rad)
 
 plt.figure(figsize=(8, 7))
 ax_p = plt.subplot(111, polar=True)
-ax_p.plot(theta_p_rad, np.maximum(FH_p, 0), label='$F_H(\\theta) \\geq 0$',
+ax_p.plot(theta_p_rad, np.abs(FH_p), label='$|F_H(\\theta)|$',
           color='tab:blue', linewidth=2.0)
-ax_p.plot(theta_p_rad, np.maximum(FE_p, 0), label='$F_E(\\theta) \\geq 0$',
+ax_p.plot(theta_p_rad, np.abs(FE_p), label='$|F_E(\\theta)|$',
           color='tab:orange', linestyle='--', linewidth=1.8)
 
 # Точки рівня 0.707
@@ -200,13 +200,19 @@ ax_p.plot([np.radians(tH_r), np.radians(-tH_r)], [0.707, 0.707], 'o',
 ax_p.plot([np.radians(tE_r), np.radians(-tE_r)], [0.707, 0.707], 'o',
           color='tab:orange', markersize=4, label='Рівень 0.707 $F_E$')
 
-# Максимуми 2-ї (додатної) бічної пелюстки
-pH2, vH2 = theta_deg[max_H[0]], FH[max_H[0]]
-pE2, vE2 = theta_deg[max_E[0]], FE[max_E[0]]
-ax_p.plot([np.radians(pH2), np.radians(-pH2)], [vH2, vH2], 's',
-          color='firebrick', markersize=5, label='Макс. 2-ї БП $F_H$')
-ax_p.plot([np.radians(pE2), np.radians(-pE2)], [vE2, vE2], '^',
-          color='tab:orange', markersize=6, label='Макс. 2-ї БП $F_E$')
+# Усі максимуми бічних пелюсток
+pH_all = np.concatenate([theta_deg[max_H], -theta_deg[max_H]])
+vH_all = np.concatenate([np.abs(FH[max_H]), np.abs(FH[max_H])])
+pE_all = np.concatenate([theta_deg[max_E], -theta_deg[max_E]])
+vE_all = np.concatenate([np.abs(FE[max_E]), np.abs(FE[max_E])])
+
+ax_p.plot(np.radians(pH_all), vH_all, 's',
+          color='firebrick', markersize=4, label='Макс. БП $F_H$')
+ax_p.plot(np.radians(pE_all), vE_all, '^',
+          color='tab:orange', markersize=5, label='Макс. БП $F_E$')
+
+# Нулі ДС (усі в центрі координат r = 0)
+ax_p.plot([0], [0], 'o', color='black', markersize=5, label='Нулі $F_H, F_E$')
 
 ax_p.set_theta_zero_location("N")
 ax_p.set_theta_direction(-1)
