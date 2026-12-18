@@ -102,6 +102,10 @@ zeros_E_deg = get_zeros(FE, calc_FE, theta_rad)
 max_H, _ = find_peaks(np.abs(FH), prominence=1e-6)
 max_E, _ = find_peaks(np.abs(FE), prominence=1e-6)
 
+# Лише додатні максимуми (вище нуля) для відображення на декартовому графіку
+max_H_pos = max_H[FH[max_H] > 0]
+max_E_pos = max_E[FE[max_E] > 0]
+
 # Найбільший максимум бічних пелюсток за модулем (1-ша БП)
 sll1_H = np.abs(FH[max_H[0]])
 sll1_E = np.abs(FE[max_E[0]])
@@ -128,12 +132,12 @@ ax.axhline(0, color='black', linewidth=0.9, alpha=0.6)
 ax.plot(theta_deg, FH, label='$F_H(\\theta)$', color='tab:blue', linewidth=1.8)
 ax.plot(theta_deg, FE, label='$F_E(\\theta)$', color='tab:orange', linewidth=1.8)
 
-# Маркери всіх нулів та всіх максимумів БП
-ax.plot(theta_deg[max_H], FH[max_H], 's', color='firebrick',
+# Маркери всіх нулів та лише додатніх максимумів БП (вище нуля)
+ax.plot(theta_deg[max_H_pos], FH[max_H_pos], 's', color='firebrick',
         markersize=5, label='Максимуми H')
 ax.plot(zeros_H_deg, np.zeros_like(zeros_H_deg), 'o', color='black',
         markersize=5, label='Нулі H')
-ax.plot(theta_deg[max_E], FE[max_E], '^', color='tab:orange',
+ax.plot(theta_deg[max_E_pos], FE[max_E_pos], '^', color='tab:orange',
         markersize=6, label='Максимуми E')
 ax.plot(zeros_E_deg, np.zeros_like(zeros_E_deg), 'x', color='tab:orange',
         markersize=6, label='Нулі E')
@@ -159,9 +163,9 @@ ax_ins = ax.inset_axes([0.36, 0.28, 0.60, 0.66])
 ax_ins.axhline(0, color='black', linewidth=0.8, alpha=0.6)
 ax_ins.plot(theta_deg, FH, color='tab:blue', linewidth=1.8)
 ax_ins.plot(theta_deg, FE, color='tab:orange', linewidth=1.8)
-ax_ins.plot(theta_deg[max_H], FH[max_H], 's', color='firebrick', markersize=5)
+ax_ins.plot(theta_deg[max_H_pos], FH[max_H_pos], 's', color='firebrick', markersize=5)
 ax_ins.plot(zeros_H_deg, np.zeros_like(zeros_H_deg), 'o', color='black', markersize=5)
-ax_ins.plot(theta_deg[max_E], FE[max_E], '^', color='tab:orange', markersize=6)
+ax_ins.plot(theta_deg[max_E_pos], FE[max_E_pos], '^', color='tab:orange', markersize=6)
 ax_ins.plot(zeros_E_deg, np.zeros_like(zeros_E_deg), 'x', color='darkorange', markersize=6)
 ax_ins.plot([tH_r], [0.707], 'o', markerfacecolor='none',
             markeredgecolor='tab:blue', markersize=8)
